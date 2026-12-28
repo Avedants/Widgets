@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flip Clock</title>
+<style>
+  /* Change colors here */
+  :root { --bg:#ffffff; --card:#2f2f2f; --text:#f5f5f4; --label:#787774; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#191919; --card:#2c2c2c; --label:#9b9a97; } }
+  :root[data-theme="light"] { --bg:#ffffff; --card:#2f2f2f; --label:#787774; }
+  :root[data-theme="dark"]  { --bg:#191919; --card:#2c2c2c; --label:#9b9a97; }
+
+  html,body { margin:0; height:100%; background:var(--bg); font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vmin; overflow:hidden; }
+  .clock { display:flex; gap:3vw; --w:min(26vw,55vh); --h:var(--w); }
+  .card { position:relative; width:var(--w); height:var(--h); perspective:600px; }
+  .half { position:absolute; left:0; width:100%; height:50%; overflow:hidden; background:var(--card); color:var(--text); }
+  .half span { position:absolute; left:0; width:100%; height:var(--h); line-height:var(--h); text-align:center;
+    font-size:calc(var(--w) * .6); font-weight:700; font-variant-numeric:tabular-nums; }
+  .top { top:0; border-radius:8px 8px 0 0; border-bottom:1px solid var(--bg); box-sizing:border-box; }
+  .bottom { bottom:0; border-radius:0 0 8px 8px; }
+  .top span { top:0; } .bottom span { bottom:0; }
+  .flap { z-index:2; backface-visibility:hidden; }
+  .flap.top { transform-origin:bottom; }
+  .flap.bottom { transform-origin:top; transform:rotateX(90deg); }
+  .flipping .flap.top { animation:down .3s ease-in forwards; }
+  .flipping .flap.bottom { animation:up .3s .3s ease-out forwards; }
+  @keyframes down { to { transform:rotateX(-90deg); } }
+  @keyframes up { to { transform:rotateX(0); } }
+  .date { color:var(--label); font-size:max(12px,3.5vmin); }
+</style>
+</head>
+<body>
+<div class="clock" id="clock"></div>
+<div class="date" id="date"></div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme');
+  const use24 = q.get('format') === '24';
+  const showSeconds = q.get('seconds') === '1';
+  const clock = document.getElementById('clock');
+  if (showSeconds) clock.style.setProperty('--w', 'min(29vw,55vh)');
+
+  function makeCard() {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.innerHTML = ['top','bottom','top flap','bottom flap']
+      .map(c => `<div class="half ${c}"><span></span></div>`).join('');
+    clock.appendChild(el);
+    const [top, bottom, flapTop, flapBottom] = el.querySelectorAll('span');
+    let current = null, timer;
+    return value => {
+      if (value === current) return;
+      clearTimeout(timer);
+      el.classList.remove('flipping');
+      if (current === null) {
+        [top, bottom, flapTop, flapBottom].forEach(s => s.textContent = value);
+      } else {
+        top.textContent = flapBottom.textContent = value;
+        bottom.textContent = flapTop.textContent = current;
+        void el.offsetWidth; // restart the animation
+        el.classList.add('flipping');
+        timer = setTimeout(() => {
+          bottom.textContent = flapTop.textContent = value;
+          el.classList.remove('flipping');
+        }, 650);
+      }
+      current = value;
+    };
+  }
+
+  const cards = Array.from({length: showSeconds ? 3 : 2}, makeCard);
+  const pad = n => String(n).padStart(2, '0');
+
+  function tick() {
+    const now = new Date();
+    const h = now.getHours();
+    cards[0](use24 ? pad(h) : String(h % 12 || 12));
+    cards[1](pad(now.getMinutes()));
+    if (showSeconds) cards[2](pad(now.getSeconds()));
+    const day = now.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+    document.getElementById('date').textContent = use24 ? day : `${day} · ${h < 12 ? 'AM' : 'PM'}`;
+  }
+  tick();
+  setInterval(tick, 250);
+</script>
+</body>
+</html>
