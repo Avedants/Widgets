@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pomodoro Timer</title>
+<style>
+  /* Change colors here */
+  :root { --bg:#ffffff; --text:#37352f; --muted:#787774; --soft:#f1f1ef; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#191919; --text:#e9e9e7; --muted:#9b9a97; --soft:#2c2c2c; } }
+  :root[data-theme="light"] { --bg:#ffffff; --text:#37352f; --muted:#787774; --soft:#f1f1ef; }
+  :root[data-theme="dark"]  { --bg:#191919; --text:#e9e9e7; --muted:#9b9a97; --soft:#2c2c2c; }
+
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
+  body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4vmin; overflow:hidden; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; justify-content:center; }
+  button { font:inherit; font-size:14px; border:0; border-radius:6px; padding:6px 12px; cursor:pointer; background:transparent; color:var(--muted); }
+  button:hover { background:var(--soft); }
+  button.active { background:var(--soft); color:var(--text); font-weight:600; }
+  #start { background:var(--text); color:var(--bg); min-width:84px; }
+  #time { font-size:min(22vw,34vh); font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
+  #count { font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="row" id="modes"></div>
+<div id="time"></div>
+<div class="row"><button id="start">Start</button><button id="reset">Reset</button></div>
+<div id="count">Sessions completed: 0</div>
+<script>
+  const q = new URLSearchParams(location.search);
+  if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme');
+  const minutes = (key, fallback) => Number(q.get(key)) > 0 ? Number(q.get(key)) : fallback;
+  const modes = {
+    focus: ['Focus', minutes('focus', 25)],
+    short: ['Short break', minutes('short', 5)],
+    long:  ['Long break', minutes('long', 15)]
+  };
+  const $ = id => document.getElementById(id);
+  let mode = 'focus', left, endAt = null, sessions = 0, audio;
+
+  for (const [key, [label]] of Object.entries(modes)) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.dataset.mode = key;
+    b.onclick = () => setMode(key);
+    $('modes').appendChild(b);
+  }
+
+  function render() {
+    const s = Math.ceil(left / 1000);
+    const text = `${String(Math.floor(s / 60)).padStart(2,'0')}:${String(s % 60).padStart(2,'0')}`;
+    $('time').textContent = text;
+    document.title = `${text} ${modes[mode][0]}`;
+    $('start').textContent = endAt ? 'Pause' : 'Start';
+    $('count').textContent = `Sessions completed: ${sessions}`;
+  }
+
+  function setMode(key) {
+    mode = key; endAt = null; left = modes[key][1] * 60000;
+    document.querySelectorAll('#modes button').forEach(b => b.classList.toggle('active', b.dataset.mode === key));
+    render();
+  }
+
+  function chime() {
+    if (!audio) return;
+    [0, .35, .7].forEach(delay => {
+      const osc = audio.createOscillator(), gain = audio.createGain();
+      const t = audio.currentTime + delay;
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(.2, t);
+      gain.gain.exponentialRampToValueAtTime(.001, t + .3);
+      osc.connect(gain).connect(audio.destination);
+      osc.start(t); osc.stop(t + .3);
+    });
+  }
+
+  $('start').onclick = () => {
+    // Browsers only allow sound after a click
+    try { audio = audio || new AudioContext(); audio.resume(); } catch (e) {}
+    if (endAt) { left = Math.max(0, endAt - Date.now()); endAt = null; }
+    else endAt = Date.now() + left;
+    render();
+  };
+  $('reset').onclick = () => setMode(mode);
+
+  setInterval(() => {
+    if (!endAt) return;
+    left = Math.max(0, endAt - Date.now());
+    if (left > 0) return render();
+    chime();
+    if (mode === 'focus') { sessions++; setMode(sessions % 4 ? 'short' : 'long'); }
+    else setMode('focus');
+  }, 250);
+
+  setMode('focus');
+</script>
+</body>
+</html>
