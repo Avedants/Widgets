@@ -6,10 +6,7 @@
 <title>Pomodoro Timer</title>
 <style>
   /* Change colors here */
-  :root { --bg:#ffffff; --text:#37352f; --muted:#787774; --soft:#f1f1ef; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#191919; --text:#e9e9e7; --muted:#9b9a97; --soft:#2c2c2c; } }
-  :root[data-theme="light"] { --bg:#ffffff; --text:#37352f; --muted:#787774; --soft:#f1f1ef; }
-  :root[data-theme="dark"]  { --bg:#191919; --text:#e9e9e7; --muted:#9b9a97; --soft:#2c2c2c; }
+  :root { --bg:#000000; --text:#EAE3D5; --muted:#91A9BC; --soft:#294C6B; }
 
   html,body { margin:0; height:100%; background:var(--bg); color:var(--text); font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
   body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4vmin; overflow:hidden; }
@@ -20,6 +17,8 @@
   #start { background:var(--text); color:var(--bg); min-width:84px; }
   #time { font-size:min(22vw,34vh); font-weight:700; line-height:1; font-variant-numeric:tabular-nums; }
   #count { font-size:12px; color:var(--muted); }
+  button.active { box-shadow: inset 0 -2px 0 #587A99; }
+  #count { color:#B49A6A; }
 </style>
 </head>
 <body>
