@@ -6,10 +6,7 @@
 <title>Flip Clock</title>
 <style>
   /* Change colors here */
-  :root { --bg:#14263D; --card:#294C6B; --text:#EAE3D5; --label:#91A9BC; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#191919; --card:#2c2c2c; --label:#9b9a97; } }
-  :root[data-theme="light"] { --bg:#ffffff; --card:#2f2f2f; --label:#787774; }
-  :root[data-theme="dark"]  { --bg:#191919; --card:#2c2c2c; --label:#9b9a97; }
+  :root { --bg:#000000; --card:#294C6B; --text:#EAE3D5; --label:#91A9BC; }
 
   html,body { margin:0; height:100%; background:var(--bg); font-family:-apple-system,"Segoe UI",Helvetica,Arial,sans-serif; }
   body { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3vmin; overflow:hidden; }
@@ -28,7 +25,8 @@
   .flipping .flap.bottom { animation:up .3s .3s ease-out forwards; }
   @keyframes down { to { transform:rotateX(-90deg); } }
   @keyframes up { to { transform:rotateX(0); } }
-  .date { color:#B49A6A; }  /* gold date */
+  .date { color:var(--label); font-size:max(12px,3.5vmin); }
+  .date { color:#B49A6A; }
 </style>
 </head>
 <body>
